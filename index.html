@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Drone GPS Spoofing Detection</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin: 0;
+    background: radial-gradient(circle, #020b16, #000);
+    font-family: Arial, sans-serif;
+    overflow: hidden;
+    color: #00ffcc;
+}
+
+/* ---------- SCREENS ---------- */
+.screen {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+}
+
+.active {
+    display: flex;
+}
+
+/* ---------- WELCOME ---------- */
+#welcome h1 {
+    font-size: 3rem;
+    letter-spacing: 3px;
+    animation: glow 2s infinite alternate;
+}
+
+#welcome p {
+    opacity: 0.7;
+}
+
+@keyframes glow {
+    from { text-shadow: 0 0 10px #00ffcc; }
+    to { text-shadow: 0 0 25px #00ffcc; }
+}
+
+/* ---------- RADAR ---------- */
+#radar-container {
+    position: relative;
+    width: 350px;
+    height: 350px;
+    border-radius: 50%;
+    border: 2px solid #00ffcc;
+    box-shadow: 0 0 25px #00ffcc;
+    overflow: hidden;
+}
+
+.radar-sweep {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: conic-gradient(
+        from 0deg,
+        rgba(0,255,204,0.4),
+        rgba(0,255,204,0) 60%
+    );
+    animation: sweep 2s linear infinite;
+}
+
+@keyframes sweep {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.grid {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background:
+        linear-gradient(#00ffcc22 1px, transparent 1px),
+        linear-gradient(90deg, #00ffcc22 1px, transparent 1px);
+    background-size: 50px 50px;
+}
+
+/* ---------- DRONE PATH ---------- */
+#path {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+
+.dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: red;
+    border-radius: 50%;
+    box-shadow: 0 0 10px red;
+}
+
+/* ---------- TEXT ---------- */
+.status {
+    margin-top: 20px;
+    opacity: 0.85;
+    letter-spacing: 1px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- WELCOME -->
+<div id="welcome" class="screen active">
+    <h1>DRONE DEFENSE SYSTEM</h1>
+    <p>GPS Spoofing Detection & Path Projection</p>
+</div>
+
+<!-- RADAR -->
+<div id="radar" class="screen">
+    <div id="radar-container">
+        <div class="grid"></div>
+        <div class="radar-sweep"></div>
+        <svg id="path"></svg>
+    </div>
+    <div class="status" id="statusText">
+        Scanning for GPS anomalies...
+    </div>
+</div>
+
+<script>
+/* ---------- SOUND (RADAR PING) ---------- */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function radarPing() {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.value = 900;
+
+    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.2);
+}
+
+/* ---------- FLOW ---------- */
+setTimeout(() => {
+    document.getElementById("welcome").classList.remove("active");
+    document.getElementById("radar").classList.add("active");
+
+    // ping sound every 2s during scan
+    window.pingInterval = setInterval(radarPing, 2000);
+
+}, 3000);
+
+/* ---------- AFTER 15s → RUN ALGO ---------- */
+setTimeout(() => {
+    clearInterval(window.pingInterval);
+    document.getElementById("statusText").innerText =
+        "GPS Spoofing Detected → Predicting Drone Path...";
+
+    setTimeout(drawDronePath, 2000);
+
+}, 18000); // ~15 sec scan
+
+/* ---------- DRONE PATH (SQUARE, NON-STRAIGHT) ---------- */
+function drawDronePath() {
+    const svg = document.getElementById("path");
+    svg.innerHTML = "";
+
+    const points = [
+        [60, 280],
+        [280, 280],
+        [280, 80],
+        [80, 80],
+        [80, 200]
+    ];
+
+    let index = 0;
+
+    function moveDot() {
+        if (index >= points.length) return;
+
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        dot.style.left = points[index][0] + "px";
+        dot.style.top = points[index][1] + "px";
+
+        document.getElementById("radar-container").appendChild(dot);
+        radarPing();
+
+        index++;
+        setTimeout(moveDot, 800);
+    }
+
+    moveDot();
+
+    document.getElementById("statusText").innerText =
+        "Projected Drone Route After GPS Spoofing";
+}
+</script>
+
+</body>
+</html>
